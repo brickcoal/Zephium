@@ -30,6 +30,8 @@
   import { AddressField } from "$features/address";
   import { PinnedExtensions } from "$features/extensions";
   import { ModeTabs } from "$features/sidebar";
+  import { DownloadButton } from "$features/downloads";
+  import { surface as browserPage } from "$domain/surface";
   import { SpaceDialog, SpaceGlyph, TabList, type SidebarTree } from "$features/tabs";
 
   let {
@@ -267,6 +269,10 @@
       </span>
     {/if}
     <PinnedExtensions />
+    {#if tabs.profile()?.id}<DownloadButton
+        profile={tabs.profile()!.id}
+        onopen={() => void browserPage.open("downloads")}
+      />{/if}
     <IconButton
       icon={GridViewIcon}
       label={m.dock_tools()}
