@@ -307,6 +307,11 @@ fn public_suspended_agentic_spawn_transfers_and_consumes_the_agent_lifecycle() {
 
 #[test]
 fn divider_release_is_a_tracked_operation() {
+    // A mini window's buttons and shortcuts are refused without this.
+    assert!(tracked_operation_command(&Command::Mini {
+        window: 2,
+        action: crate::MiniAction::Close,
+    }));
     assert!(tracked_operation_command(&Command::DividerRelease {
         x: None,
         y: None,
