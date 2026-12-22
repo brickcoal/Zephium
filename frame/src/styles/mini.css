@@ -60,9 +60,11 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* One toolbar row above the page: native fits this WebView to its height. */
+/* One toolbar row above the page. On Windows this WebView fills the window
+   and the page lies over it, so the row keeps to the height native leaves it
+   (MINI_TOOLBAR_HEIGHT) rather than centring in the whole window. */
 .mini-root {
-  height: 100%;
+  height: 40px;
   width: 100%;
   overflow: hidden;
 }
