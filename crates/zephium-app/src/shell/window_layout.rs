@@ -15,6 +15,28 @@ pub(super) struct GrabbedDivider {
 }
 
 impl Shell {
+    pub(super) fn layout_mode_of(value: &str) -> layout::Mode {
+        if value == "side" {
+            layout::Mode::Sidebar
+        } else {
+            layout::Mode::TopBar
+        }
+    }
+
+    /// Moves every main window between the top band and the side column.
+    pub(super) fn set_layout_mode(&mut self, mode: layout::Mode) {
+        if self.layout_mode == mode {
+            return;
+        }
+        self.layout_mode = mode;
+        for win in self.windows.iter_mut() {
+            if win.kind == zephium_core::windows::WindowKind::Main {
+                win.mode = mode;
+            }
+        }
+        let _ = self.relayout_with(false);
+    }
+
     pub(super) fn peek_sidebar(&mut self, peek: bool, slide: bool) {
         let Some(win) = self.windows.focused() else {
             return;
@@ -160,6 +182,7 @@ impl Shell {
         if !self.chrome.position(ChromeFrame {
             rect: chrome_layout.chrome,
             fill_width: chrome_layout.content.is_none(),
+            top_bar: win.mode == layout::Mode::TopBar,
             travel,
         }) {
             return NativeDispatch::Rejected;

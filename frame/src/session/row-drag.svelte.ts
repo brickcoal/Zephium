@@ -1,7 +1,7 @@
 import { tabs } from "$domain/tabs";
 import * as tabDrag from "./tab-drag.svelte";
 import { haptic } from "$shared/lib/haptic";
-import { Reorder } from "./reorder";
+import { Reorder, type Axis } from "./reorder";
 
 /** Where a drag was let go, for the list to decide what that means. */
 type Drop = {
@@ -24,6 +24,8 @@ type Options = {
   reorder: () => { essential: boolean } | null;
   /** The region the list scrolls in, whose room past the last row is the end of it. */
   region?: () => HTMLElement | undefined;
+  /** The way the rows run; a tab strip reorders sideways. Vertical by default. */
+  axis?: () => Axis;
   /** A drop anywhere but back into the list's own order. */
   drop: (drop: Drop) => void;
 };
@@ -35,7 +37,7 @@ function placeBefore(over: Element | null, x: number, y: number, dragged: string
   const row = over?.closest<HTMLElement>("[data-zephium-tab-id]");
   if (!row) return null;
   const rect = row.getBoundingClientRect();
-  const sideways = !!over?.closest("[data-essentials-drop]");
+  const sideways = !!over?.closest("[data-essentials-drop], [data-tabs-horizontal]");
   const after = sideways ? x > rect.left + rect.width / 2 : y > rect.top + rect.height / 2;
   if (!after && row.dataset.zephiumTabId !== dragged) return row.dataset.zephiumTabId ?? null;
   const rows = [
@@ -180,12 +182,14 @@ export class RowDrag {
       this.#page = false;
       const reorder = this.#options.reorder();
       this.#essential = reorder?.essential ?? false;
+      const axis = this.#options.axis?.() ?? "y";
       this.#reorder = reorder
         ? Reorder.begin(
             this.#options.list(),
             `tab:${this.#id}`,
-            event.clientY,
+            axis === "x" ? event.clientX : event.clientY,
             this.#options.region?.(),
+            axis,
           )
         : null;
     }

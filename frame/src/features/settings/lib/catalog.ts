@@ -315,6 +315,22 @@ export const fields = {
     description: m.pref_tabs_automatic_pip_help,
     initial: true,
   },
+  "tabs.animations": {
+    section: "tabs",
+    label: m.pref_tabs_animations,
+    description: m.pref_tabs_animations_help,
+    initial: true,
+  },
+  "tabs.layout": {
+    section: "tabs",
+    label: m.pref_tabs_layout,
+    description: m.pref_tabs_layout_help,
+    initial: "top",
+    options: [
+      { value: "top", label: m.pref_tabs_layout_option_0 },
+      { value: "side", label: m.pref_tabs_layout_option_1 },
+    ],
+  },
   "tabs.external": {
     section: "tabs",
     label: m.tabs_external,

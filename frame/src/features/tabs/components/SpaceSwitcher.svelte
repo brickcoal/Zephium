@@ -19,6 +19,7 @@
     failed = false,
     onedit,
     onnew,
+    onnewseparate,
     focus = null,
     onfocused,
   }: {
@@ -32,6 +33,8 @@
     onchoose: (id: string) => void;
     onedit: (space: SpaceView, rename?: boolean) => void;
     onnew: () => void;
+    /** A space with a profile of its own: cookies, logins and site data kept apart. */
+    onnewseparate?: () => void;
     /** The row to focus when the list comes back from its editor. */
     focus?: string | null;
     onfocused?: () => void;
@@ -220,6 +223,17 @@
     <Icon icon={Add01Icon} size={16} strokeWidth={1.8} />
     <span class="switch-name">{m.space_new()}</span>
   </button>
+  {#if onnewseparate}<button
+      type="button"
+      role="menuitem"
+      class="ui-menu-item switch-new"
+      aria-disabled={making || undefined}
+      title={m.space_new_separate_help()}
+      onclick={() => !making && onnewseparate()}
+    >
+      <Icon icon={Add01Icon} size={16} strokeWidth={1.8} />
+      <span class="switch-name">{m.space_new_separate()}</span>
+    </button>{/if}
   {#if failed}<p class="switch-error" role="alert">{m.space_new_failed()}</p>{/if}
 </div>
 

@@ -1213,6 +1213,7 @@ fn sidebar_shape_slides_precede_layout() {
 fn a_hidden_sidebar_gives_the_page_the_window_and_comes_over_it_on_request() {
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
+    shell.set_layout_mode(zephium_core::layout::Mode::Sidebar);
     let id = active_id(&screen);
     navigate_and_commit(&mut shell, id, "hidden.example");
     let window = shell.windows.focused().unwrap().id;

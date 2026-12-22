@@ -92,6 +92,9 @@ struct State {
     // under a pointer that has not moved.
     reveal_block: Option<POINT>,
     page_left: Option<f64>,
+    // The controls stand out for good, as in a window with a permanent tab
+    // strip, instead of coming out when the pointer asks for them.
+    pinned: bool,
     dark: bool,
     previous_focus: HWND,
     reactivation_focus: HWND,
@@ -208,6 +211,7 @@ pub fn install(window: &WebviewWindow) -> bool {
             named: None,
             reveal_block: None,
             page_left: None,
+            pinned: false,
             dark: true,
             previous_focus: HWND::default(),
             reactivation_focus: HWND::default(),
@@ -307,6 +311,24 @@ pub fn set_page_left(window: &WebviewWindow, page_left: Option<f64>) {
             if (*state).page_left != page_left {
                 (*state).page_left = page_left;
                 layout(state);
+            }
+        }
+    }
+}
+
+/// Keeps the caption controls out permanently, or returns them to revealing on
+/// hover. A permanent tab strip leaves the corner for them.
+pub fn set_pinned(window: &WebviewWindow, pinned: bool) {
+    // SAFETY: see `state_of`.
+    unsafe {
+        if let Some(state) = state_of(window) {
+            if (*state).pinned != pinned {
+                (*state).pinned = pinned;
+                if pinned {
+                    transition_in(state, true, false);
+                } else {
+                    transition(state, false);
+                }
             }
         }
     }
@@ -507,6 +529,11 @@ unsafe fn layout(p: *mut State) {
         let _ = KillTimer(Some((*p).strip), HIDE);
         announce(p, false, 0);
     }
+    if show && (*p).pinned && !(*p).sizing {
+        (*p).expanded = true;
+        (*p).opacity = 255;
+        announce(p, true, 0);
+    }
     let progress = f64::from((*p).opacity) / 255.0;
     let displacement = (height as f64 * progress).round() as i32;
     zephium_engine::set_window_caption_offset(
@@ -521,7 +548,9 @@ unsafe fn layout(p: *mut State) {
     let geometry = (origin.x, origin.y, rect.right, left, displacement, dpi);
     if (*p).geometry != Some(geometry) {
         (*p).geometry = Some(geometry);
-        let reveal_height = (8.0 * scale).round() as i32;
+        // Pinned, nothing is revealed, so only a thin rim at the top stays
+        // ours (the resize grip); the tab strip beneath it takes the pointer.
+        let reveal_height = ((if (*p).pinned { 3.0 } else { 8.0 }) * scale).round() as i32;
         let _ = SetWindowPos(
             (*p).edge,
             None,
@@ -729,6 +758,9 @@ unsafe fn transition(p: *mut State, expanded: bool) {
     transition_in(p, expanded, animates());
 }
 unsafe fn transition_in(p: *mut State, expanded: bool, animate: bool) {
+    // Pinned controls never go away; only suppression or a state change
+    // withdraws them, and `layout` puts them back.
+    let expanded = expanded || (*p).pinned;
     let target = if expanded { 255 } else { 0 };
     if (*p).expanded == expanded {
         if !animate && (*p).opacity != target {

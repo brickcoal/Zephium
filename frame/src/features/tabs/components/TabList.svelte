@@ -10,12 +10,15 @@
   import {
     sidebarDisplayUnits,
     collapsedSidebarUnits,
+    type SidebarDisplayUnit,
     type SidebarEntry,
+    type SidebarTabEntry,
   } from "../lib/sidebar-model";
   import SplitGroupRow from "./SplitGroupRow.svelte";
   import TabRow from "./TabRow.svelte";
   import { untrack } from "svelte";
   import { ListMotion } from "$shared/lib/list-motion";
+  import { StripMotion } from "$shared/lib/strip-motion";
   import { RowDrag } from "$session/row-drag.svelte";
   import { favicons } from "$domain/favicons";
   import DragMark from "$shared/ui/DragMark";
@@ -27,6 +30,7 @@
     entries,
     section,
     variant = "list",
+    orientation = "vertical",
     essentialTile,
     label,
     splitting,
@@ -49,13 +53,29 @@
     entries: SidebarEntry[];
     section: SidebarSectionView;
     variant?: "list" | "essentials";
+    /** A tab strip runs its tabs sideways: no folders or split rows, only tabs. */
+    orientation?: "vertical" | "horizontal";
     essentialTile?: Snippet<[TabTileProps]>;
     label: string;
     splitting: boolean;
     onSelect: (id: string) => void;
   } = $props();
 
-  let displayUnits = $derived(sidebarDisplayUnits(section, entries, tabs.splitGroup()));
+  const horizontal = $derived(orientation === "horizontal");
+  // A strip has no room for folders or grouped rows: it keeps every tab, in
+  // order, flat.
+  function flatUnits(units: SidebarDisplayUnit[]): SidebarDisplayUnit[] {
+    return units.flatMap((unit): SidebarDisplayUnit[] => {
+      if (unit.kind === "folder") return [];
+      const level = (entry: SidebarTabEntry) =>
+        entry.depth === 0 ? entry : { ...entry, depth: 0 };
+      return unit.kind === "split" ? unit.tabs.map(level) : [level(unit)];
+    });
+  }
+  let displayUnits = $derived.by(() => {
+    const units = sidebarDisplayUnits(section, entries, tabs.splitGroup());
+    return horizontal ? flatUnits(units) : units;
+  });
   const folded = new SvelteSet<string>();
   let hiddenUnits = $derived(collapsedSidebarUnits(displayUnits, folded, tabs.activeId()));
 
@@ -107,6 +127,7 @@
   const drag = new RowDrag({
     list: () => list,
     region: () => list?.closest<HTMLElement>("[data-tabs-drop]") ?? undefined,
+    axis: () => (horizontal ? "x" : "y"),
     // Only open tabs reorder in place; native places anything dropped in
     // this list among them.
     reorder: () => (variant === "list" && section === "today" ? { essential: false } : null),
@@ -158,7 +179,7 @@
   $effect.pre(() => {
     void shape;
     untrack(() => {
-      motion.capture(list);
+      if (!horizontal) motion.capture(list);
       // A drop's rows are held where they were drawn until the reordered
       // list arrives; the capture above has just recorded exactly that, so
       // the list's own motion lands them from there.
@@ -167,9 +188,28 @@
   });
   $effect(() => {
     void shape;
-    untrack(() => motion.play(list));
+    untrack(() => {
+      if (!horizontal) motion.play(list);
+    });
   });
   $effect(() => () => drag.abandon());
+
+  // A tab opened in the strip grows in from nothing and one closed shrinks away;
+  // see StripMotion for what does not move.
+  const strip = new StripMotion();
+  $effect.pre(() => {
+    void shape;
+    untrack(() => {
+      if (horizontal) strip.capture(list);
+    });
+  });
+  $effect(() => {
+    void shape;
+    const scope = JSON.stringify([tabs.profile()?.id, tabs.activeSpaceId()]);
+    untrack(() => {
+      if (horizontal) strip.play(list, scope, preferences.value("tabs.animations") !== "false");
+    });
+  });
 
   function toggleFolder(key: string) {
     if (folded.has(key)) folded.delete(key);
@@ -221,17 +261,20 @@
   aria-label={label}
   hidden={entries.length === 0}
   data-close-buttons={preferences.value("tabs.close-button")}
-  data-tab-list-background={variant === "list" || undefined}
+  data-tab-animations={preferences.value("tabs.animations") === "false" ? "off" : undefined}
+  data-tab-list-background={variant === "list" && !horizontal ? true : undefined}
+  data-tabs-horizontal={horizontal || undefined}
 >
   <ul
     bind:this={list}
     class:flex={variant === "list"}
+    class:tab-strip={horizontal}
     class:dock-row={variant === "essentials" && columns === undefined}
     class:dock-stack={variant === "essentials" && columns !== undefined}
     style:--dock-columns={columns}
-    class:flex-col={variant === "list"}
-    class:tab-list-rows={variant === "list"}
-    data-tab-list-background={variant === "list" || undefined}
+    class:flex-col={variant === "list" && !horizontal}
+    class:tab-list-rows={variant === "list" && !horizontal}
+    data-tab-list-background={variant === "list" && !horizontal ? true : undefined}
     role="list"
   >
     {#each displayUnits as unit, index (unit.key)}
@@ -287,6 +330,7 @@
           selected={selectedIds.includes(unit.tab.id)}
           multiSelecting={selectedIds.length >= 2}
           depth={unit.depth}
+          strip={horizontal}
           closable={section === "today" && !tabs.loneNewTab(unit.tab.id)}
           class={[
             variant === "essentials" ? "col-span-full" : "",
@@ -320,6 +364,33 @@
   .tab-list {
     padding-inline: var(--sidebar-inset);
     padding-block: 2px;
+  }
+
+  /* The strip: tabs side by side that share the room, up to a full width. */
+  .tab-list[data-tabs-horizontal] {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .tab-strip {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  /* Each tab wants the full width and gives it up evenly as the strip fills. */
+  /* With tab animations off, dragging moves nothing but the tab in hand. */
+  .tab-list[data-tab-animations="off"] > :global(li) {
+    transition: none !important;
+  }
+
+  .tab-strip > :global(li) {
+    flex: 0 1 var(--tab-strip-width, 240px);
+    max-width: var(--tab-strip-width, 240px);
+    min-width: var(--tab-strip-min, 36px);
   }
 
   /* The dock owns the band's inset, so its site row adds none of its own. */

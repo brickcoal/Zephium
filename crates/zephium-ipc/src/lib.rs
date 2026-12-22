@@ -559,6 +559,10 @@ pub struct ProfileEntryView {
     pub name: String,
     pub kind: ProfileKindView,
     pub avatar: ProfileAvatarView,
+    /// The profile's spaces, in order, as ids and names. For the native
+    /// Spaces menu, which lists every profile's; chrome is not sent them.
+    #[serde(skip)]
+    pub spaces: Vec<(String, String)>,
 }
 
 /// Every persistent profile, in order, and the one the window browses as.

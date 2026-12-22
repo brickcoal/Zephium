@@ -4,6 +4,8 @@ use crate::geometry::Rect;
 pub struct ChromeFrame {
     pub rect: Rect,
     pub fill_width: bool,
+    /// The chrome is a band across the window's top, not a column beside the page.
+    pub top_bar: bool,
     /// The frame belongs to a deliberate change of the window's shape that
     /// the content travels through. A chrome that would narrow keeps its
     /// width until the content has arrived, so what the chrome draws during

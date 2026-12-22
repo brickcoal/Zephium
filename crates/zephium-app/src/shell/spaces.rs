@@ -196,10 +196,16 @@ impl Shell {
             }
             SpaceCommand::Delete(id) => self.delete_space(profile, current, id),
             SpaceCommand::Switch(id) => {
-                if !self.owned_space(profile, id) {
-                    return rejected(OperationReason::InvalidScope);
+                if self.owned_space(profile, id) {
+                    return self.switch_space(id);
                 }
-                self.switch_space(id)
+                // A space kept apart belongs to another profile: the window
+                // moves to that profile and arrives on the space asked for.
+                let Some(other) = self.spaces.get(id).map(|space| space.profile) else {
+                    return rejected(OperationReason::InvalidScope);
+                };
+                self.space_memory.last.insert(other, id);
+                self.operation_switch_profile(other)
             }
             SpaceCommand::Step(step) => {
                 let order = self.spaces.of(profile);

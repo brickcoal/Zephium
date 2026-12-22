@@ -26,6 +26,7 @@
     multiSelecting = false,
     depth = 0,
     closable = true,
+    strip = false,
     class: className = "",
     splitCandidate,
     onSelect,
@@ -45,6 +46,8 @@
     multiSelecting?: boolean;
     depth?: number;
     closable?: boolean;
+    /** Drawn as a tab in a horizontal strip rather than a row in a column. */
+    strip?: boolean;
     class?: string;
     splitCandidate: boolean;
     onSelect: (id: string, event: MouseEvent) => void;
@@ -76,9 +79,10 @@
   data-audio-host
   class={["browse-tab", grouped && "browse-tab-grouped", className]}
   data-selected={active}
+  data-strip={strip || undefined}
   data-multi-selected={selected || undefined}
   data-split-candidate={splitCandidate}
-  data-cascade={cascade < CASCADE_ROWS || undefined}
+  data-cascade={(!strip && cascade < CASCADE_ROWS) || undefined}
   style:--cascade={cascade}
 >
   <button
@@ -158,6 +162,72 @@
       background-color var(--motion-fast) var(--ease-out),
       box-shadow var(--motion-fast) var(--ease-out),
       color var(--motion-base) var(--ease-out);
+  }
+
+  /* A tab in the strip: shorter than a row, square at the foot so the current
+     one joins the toolbar beneath it, and closed by a button that reserves
+     its own room instead of floating over the title. */
+  .browse-tab[data-strip] {
+    height: 34px;
+    border-radius: 10px 10px 0 0;
+    font-size: 12px;
+  }
+
+  .browse-tab[data-strip]:not([data-selected="true"]) {
+    height: 30px;
+    margin-block-end: 2px;
+    border-radius: 8px;
+  }
+
+  .browse-tab[data-strip][data-selected="true"]:not(.browse-tab-grouped) {
+    box-shadow: none;
+  }
+
+  /* A tab answers the pointer at once: no fade, no press-scale, no sliding
+     title. Motion belongs to tabs arriving and leaving, not to hover. */
+  .browse-tab[data-strip],
+  .browse-tab[data-strip]:active,
+  .browse-tab[data-strip] .tab-label,
+  .browse-tab[data-strip] .tab-close {
+    transition: none;
+    scale: none;
+  }
+
+  .browse-tab[data-strip] {
+    font-weight: 400;
+  }
+
+  /* The current tab is the toolbar's own colour, opaque, so the two read as
+     one surface and nothing behind the window shows through the join. */
+  .browse-tab[data-strip][data-selected="true"] {
+    background: var(--topbar-plate, var(--color-surface));
+    min-width: 96px;
+    font-weight: 500;
+  }
+
+  .browse-tab[data-strip] .tab-open {
+    gap: 7px;
+    padding-inline: 9px !important;
+  }
+
+  /* A title that does not fit ends in an ellipsis, as in other browsers; the
+     column's fade would eat the last letters of a short title in a narrow tab. */
+  .browse-tab[data-strip] .tab-label {
+    margin-inline-end: 0;
+    mask-image: none;
+    text-overflow: ellipsis;
+  }
+
+  /* The close button takes the last 24px; the tab's own 9px of padding is part of that. */
+  .browse-tab[data-strip]:is(:hover, :focus-within) .tab-label,
+  :global([data-close-buttons="always"]) .browse-tab[data-strip]:has(.tab-close) .tab-label {
+    margin-inline-end: 15px;
+  }
+
+  .browse-tab[data-strip] .tab-close {
+    inset-inline-end: 4px;
+    width: 20px;
+    height: 20px;
   }
 
   .browse-tab-grouped {

@@ -55,7 +55,7 @@ impl Windows {
                 kind,
                 profile,
                 space,
-                mode: Mode::Sidebar,
+                mode: Mode::TopBar,
                 size,
                 metrics: Metrics::default(),
                 sidebar_peek: false,

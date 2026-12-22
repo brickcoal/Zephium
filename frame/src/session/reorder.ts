@@ -14,20 +14,32 @@ const KEY = "data-motion-key";
 
 type Slot = { element: HTMLElement; rect: DOMRect };
 
+/** Which way the rows run: a sidebar column is vertical, a tab strip horizontal. */
+export type Axis = "x" | "y";
+
 export class Reorder {
   #slots: Slot[];
   #from: number;
   #index: number;
-  #startY: number;
+  #pointerStart: number;
   #step: number;
   #reach: number;
   #inside = false;
+  #axis: Axis;
 
-  private constructor(slots: Slot[], from: number, startY: number, step: number, reach: number) {
+  private constructor(
+    slots: Slot[],
+    from: number,
+    pointerStart: number,
+    step: number,
+    reach: number,
+    axis: Axis,
+  ) {
+    this.#axis = axis;
     this.#slots = slots;
     this.#from = from;
     this.#index = from;
-    this.#startY = startY;
+    this.#pointerStart = pointerStart;
     this.#step = step;
     this.#reach = reach;
   }
@@ -37,8 +49,9 @@ export class Reorder {
   static begin(
     list: HTMLElement | undefined,
     key: string,
-    pointerY: number,
+    pointer: number,
     region?: HTMLElement,
+    axis: Axis = "y",
   ): Reorder | null {
     if (!list) return null;
     const slots = [...list.querySelectorAll<HTMLElement>(`:scope > [${KEY}]`)]
@@ -47,10 +60,12 @@ export class Reorder {
     const from = slots.findIndex((slot) => slot.element.getAttribute(KEY) === key);
     if (from < 0 || slots.length < 2) return null;
     const next = slots[from + 1] ?? slots[from - 1]!;
+    const start = (rect: DOMRect) => (axis === "x" ? rect.left : rect.top);
+    const end = (rect: DOMRect) => (axis === "x" ? rect.right : rect.bottom);
     const step =
       from + 1 < slots.length
-        ? next.rect.top - slots[from]!.rect.top
-        : slots[from]!.rect.top - next.rect.top;
+        ? start(next.rect) - start(slots[from]!.rect)
+        : start(slots[from]!.rect) - start(next.rect);
     const motion = `transform ${duration("base")}ms ${easing("emphasized")}`;
     // The dragged row steps from slot to slot with the rest; only its dimming
     // eases in.
@@ -63,20 +78,30 @@ export class Reorder {
     const dragged = slots[from]!.element;
     dragged.dataset.lifted = "";
     // Past the last row the list's own space still means the end of it.
-    const reach = Math.max(slots.at(-1)!.rect.bottom, region?.getBoundingClientRect().bottom ?? 0);
-    return new Reorder(slots, from, pointerY, Math.abs(step), reach);
+    const reach = Math.max(
+      end(slots.at(-1)!.rect),
+      end(region?.getBoundingClientRect() ?? new DOMRect()),
+    );
+    return new Reorder(slots, from, pointer, Math.abs(step), reach, axis);
   }
 
   /** Follows the pointer. Returns whether it is over the list, where a drop
    *  reorders; elsewhere the list rests and the drop means something else. */
   update(x: number, y: number): boolean {
+    const horizontal = this.#axis === "x";
+    // Along the rows' own axis; across it is the other one.
+    const along = horizontal ? x : y;
+    const across = horizontal ? y : x;
+    const start = (rect: DOMRect) => (horizontal ? rect.left : rect.top);
+    const end = (rect: DOMRect) => (horizontal ? rect.right : rect.bottom);
+    const size = (rect: DOMRect) => (horizontal ? rect.width : rect.height);
     const first = this.#slots[0]!.rect;
     const last = this.#slots.at(-1)!.rect;
     const inside =
-      x >= first.left - 12 &&
-      x <= first.right + 12 &&
-      y >= first.top - this.#step / 2 &&
-      y <= Math.max(last.bottom + this.#step / 2, this.#reach);
+      across >= (horizontal ? first.top : first.left) - 12 &&
+      across <= (horizontal ? first.bottom : first.right) + 12 &&
+      along >= start(first) - this.#step / 2 &&
+      along <= Math.max(end(last) + this.#step / 2, this.#reach);
     const dragged = this.#slots[this.#from]!;
     if (!inside) {
       if (this.#inside) this.#rest();
@@ -89,19 +114,20 @@ export class Reorder {
     // Where the row would land if let go decides the slot; the row itself
     // waits there.
     const travel = Math.max(
-      first.top - dragged.rect.top,
-      Math.min(last.top - dragged.rect.top, y - this.#startY),
+      start(first) - start(dragged.rect),
+      Math.min(start(last) - start(dragged.rect), along - this.#pointerStart),
     );
-    const centre = dragged.rect.top + dragged.rect.height / 2 + travel;
+    const centre = start(dragged.rect) + size(dragged.rect) / 2 + travel;
     let index = 0;
     for (const [at, slot] of this.#slots.entries()) {
       if (at === this.#from) continue;
       // A tie counts as passed: travel stops with the row's centre on the
       // last row's, and the end of the list must still be reachable.
-      if (slot.rect.top + slot.rect.height / 2 <= centre) index += 1;
+      if (start(slot.rect) + size(slot.rect) / 2 <= centre) index += 1;
     }
+    const translate = horizontal ? "translateX" : "translateY";
     dragged.element.style.transform =
-      index === this.#from ? "" : `translateY(${(index - this.#from) * this.#step}px)`;
+      index === this.#from ? "" : `${translate}(${(index - this.#from) * this.#step}px)`;
     this.#index = index;
     for (const [at, slot] of this.#slots.entries()) {
       if (at === this.#from) continue;
@@ -111,7 +137,7 @@ export class Reorder {
           : at < this.#from && at >= index
             ? this.#step
             : 0;
-      slot.element.style.transform = shift === 0 ? "" : `translateY(${shift}px)`;
+      slot.element.style.transform = shift === 0 ? "" : `${translate}(${shift}px)`;
     }
     return true;
   }

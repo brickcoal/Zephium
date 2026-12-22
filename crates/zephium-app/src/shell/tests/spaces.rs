@@ -595,3 +595,41 @@ fn imported_essentials_keep_the_admitted_space_after_switching() {
     assert_eq!(essentials_of(&shell, studio).len(), 2);
     assert!(essentials_of(&shell, home).is_empty());
 }
+
+#[test]
+fn a_space_in_another_profile_is_listed_and_switched_to() {
+    let (mut shell, _engine, screen, _store) = browsed();
+    let home = current(&shell);
+    let regular = shell.windows.focused().unwrap().profile;
+    navigate_and_commit(&mut shell, active_id(&screen), "home.example");
+    let studio = create(&mut shell, "Studio", SpaceLook::default());
+    navigate_and_commit(&mut shell, active_id(&screen), "studio.example");
+    shell.handle_operation(Command::CreateProfile {
+        name: "Apart".into(),
+        avatar: zephium_core::profiles::ProfileAvatar::initial(regular),
+        photo: None,
+        switch: true,
+    });
+    let apart = current(&shell);
+    assert_ne!(shell.windows.focused().unwrap().profile, regular);
+    assert_eq!(shell.spaces.get(apart).unwrap().name, "Apart");
+    let listed: Vec<_> = shell
+        .profiles_view()
+        .unwrap()
+        .profiles
+        .into_iter()
+        .flat_map(|profile| profile.spaces)
+        .map(|(_, name)| name)
+        .collect();
+    assert_eq!(listed, ["Space", "Studio", "Apart"]);
+
+    // Straight to a space of the first profile, not the one it last showed.
+    let back = space_op(&mut shell, SpaceCommand::Switch(home));
+    assert_ne!(back.outcome, OperationOutcome::Rejected);
+    assert_eq!(shell.windows.focused().unwrap().profile, regular);
+    assert_eq!(current(&shell), home);
+    assert_ne!(current(&shell), studio);
+
+    space_op(&mut shell, SpaceCommand::Switch(apart));
+    assert_eq!(current(&shell), apart);
+}

@@ -8,6 +8,9 @@ use crate::geometry::{Rect, Size};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     Sidebar,
+    /// A horizontal band across the window's top holds the tab strip and the
+    /// toolbar; the page takes everything beneath it.
+    TopBar,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,7 +22,13 @@ pub struct Metrics {
     pub caption: f64,
     /// The column is put away until the pointer asks for it.
     pub sidebar_hidden: bool,
+    /// Height of the top band (tab strip plus toolbar) in `Mode::TopBar`.
+    pub top_bar: f64,
 }
+
+/// Tab strip (40) plus toolbar (40), as in a classic desktop browser. The
+/// frame draws exactly this much (`--topbar-height` in tokens.css).
+pub const DEFAULT_TOP_BAR_HEIGHT: f64 = 80.0;
 
 impl Default for Metrics {
     fn default() -> Self {
@@ -29,6 +38,7 @@ impl Default for Metrics {
             gap: 8.0,
             caption: 0.0,
             sidebar_hidden: false,
+            top_bar: DEFAULT_TOP_BAR_HEIGHT,
         }
     }
 }
@@ -120,6 +130,30 @@ pub fn hidden_card(window: Size, m: Metrics) -> Rect {
 pub fn compute(window: Size, mode: Mode, m: Metrics, content_present: bool) -> Layout {
     match mode {
         Mode::Sidebar => sidebar(window, m, content_present),
+        Mode::TopBar => top_bar(window, m, content_present),
+    }
+}
+
+/// The chrome spans the window's width and only its height changes. The page
+/// fills the full width beneath the band: no left column, so no dead space
+/// beside it. Both reach the window's edges, as in a classic browser: the
+/// band is a place to drag the window by, and the page needs no gutter.
+fn top_bar(win: Size, m: Metrics, content_present: bool) -> Layout {
+    if !content_present {
+        return Layout {
+            chrome: Rect::new(0.0, 0.0, win.width, win.height),
+            content: None,
+        };
+    }
+    let band = (m.top_bar.max(0.0) + m.caption).min(win.height);
+    Layout {
+        chrome: Rect::new(0.0, 0.0, win.width, band),
+        content: Some(Rect::new(
+            0.0,
+            band,
+            win.width.max(0.0),
+            (win.height - band).max(0.0),
+        )),
     }
 }
 
@@ -183,7 +217,47 @@ mod tests {
         gap: 8.0,
         caption: 0.0,
         sidebar_hidden: false,
+        top_bar: DEFAULT_TOP_BAR_HEIGHT,
     };
+
+    #[test]
+    fn the_top_bar_gives_the_page_the_full_width_beneath_the_band() {
+        let l = compute(Size::new(1200.0, 800.0), Mode::TopBar, M, true);
+        assert_eq!(l.chrome, Rect::new(0.0, 0.0, 1200.0, 80.0));
+        let content = l.content.unwrap();
+        assert_eq!(content, Rect::new(0.0, 80.0, 1200.0, 720.0));
+        // Tiles without overlap, and no sidebar-width dead space on the left.
+        assert_eq!(l.chrome.y + l.chrome.height, content.y);
+        assert_eq!(content.x + content.width, 1200.0);
+    }
+
+    #[test]
+    fn the_top_bar_ignores_sidebar_width_and_visibility() {
+        let window = Size::new(1200.0, 800.0);
+        let base = compute(window, Mode::TopBar, M, true);
+        for m in [
+            Metrics {
+                sidebar_width: 460.0,
+                ..M
+            },
+            Metrics {
+                sidebar_hidden: true,
+                ..M
+            },
+        ] {
+            assert_eq!(compute(window, Mode::TopBar, m, true), base);
+        }
+    }
+
+    #[test]
+    fn the_top_bar_fills_an_empty_tab_and_survives_tiny_windows() {
+        let empty = compute(Size::new(1200.0, 800.0), Mode::TopBar, M, false);
+        assert_eq!(empty.chrome, Rect::new(0.0, 0.0, 1200.0, 800.0));
+        assert!(empty.content.is_none());
+        let tiny = compute(Size::new(10.0, 10.0), Mode::TopBar, M, true);
+        let c = tiny.content.unwrap();
+        assert!(c.width >= 0.0 && c.height >= 0.0 && tiny.chrome.height <= 10.0);
+    }
 
     #[test]
     fn a_hidden_sidebar_gives_the_page_the_window_and_waits_beneath_it() {

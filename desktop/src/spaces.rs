@@ -12,7 +12,7 @@ use crate::menu_text;
 use zephium_app::{Command, Handle, SpaceCommand};
 use zephium_core::ids::{ItemId, SpaceId};
 use zephium_core::spaces::{SpaceIcon, SpaceLook, SpaceTheme};
-use zephium_ipc::{ItemsState, OperationAdmission, SpaceIconView, SpaceThemeView};
+use zephium_ipc::{ItemsState, OperationAdmission, ProfilesView, SpaceIconView, SpaceThemeView};
 
 const SWITCH: &str = "space.switch=";
 const MOVE_ACTIVE: &str = "space.moveActive=";
@@ -75,6 +75,47 @@ struct Followed {
 }
 
 static FOLLOWED: Mutex<Option<Followed>> = Mutex::new(None);
+
+/// Every profile's spaces, and which profile the window shows.
+static PROFILES: Mutex<Option<ProfilesView>> = Mutex::new(None);
+
+pub(crate) fn follow_profiles(view: &ProfilesView) {
+    *PROFILES.lock().unwrap_or_else(|e| e.into_inner()) = Some(view.clone());
+}
+
+/// The switcher's rows, as ids and names with their place among the shown
+/// profile's spaces. Every profile's spaces are listed, in profile order, so
+/// one kept apart stays in reach and the list does not move when switching.
+/// The shown profile's come from `shown`, which follows each edit.
+fn listed(shown: &Shown, view: Option<&ProfilesView>) -> Vec<(String, String, Option<usize>)> {
+    let own = || {
+        shown
+            .spaces
+            .iter()
+            .enumerate()
+            .map(|(index, (id, name))| (id.clone(), name.clone(), Some(index)))
+    };
+    let Some(view) = view.filter(|view| !view.private && !shown.private) else {
+        return own().collect();
+    };
+    let mut rows = Vec::new();
+    for profile in &view.profiles {
+        if view.current.as_ref() == Some(&profile.id) {
+            rows.extend(own());
+        } else {
+            rows.extend(
+                profile
+                    .spaces
+                    .iter()
+                    .map(|(id, name)| (id.clone(), name.clone(), None)),
+            );
+        }
+    }
+    if rows.is_empty() {
+        return own().collect();
+    }
+    rows
+}
 
 fn shown() -> Shown {
     FOLLOWED
@@ -419,22 +460,26 @@ fn space_items(
     handle: &AppHandle,
     overrides: &std::collections::HashMap<String, String>,
     shown: &Shown,
+    rows: Vec<(String, String, Option<usize>)>,
 ) -> tauri::Result<Items> {
     let resolved = zephium_core::commands::resolve(overrides);
     let mut items: Items = Vec::new();
-    for (index, (id, name)) in shown.spaces.iter().enumerate() {
-        let command = format!("space.select.{}", index + 1);
-        let key = resolved
-            .iter()
-            .find(|entry| entry.id == command)
-            .and_then(|entry| entry.accelerator.clone());
-        let id = if key.is_some() {
-            command
-        } else {
-            format!("{SWITCH}{id}")
+    for (space, name, index) in rows {
+        // The number keys count the shown profile's spaces only.
+        let command = index.map(|index| format!("space.select.{}", index + 1));
+        let key = command.as_ref().and_then(|command| {
+            resolved
+                .iter()
+                .find(|entry| entry.id == command.as_str())
+                .and_then(|entry| entry.accelerator.clone())
+        });
+        let checked = shown.active.as_deref() == Some(space.as_str());
+        let id = match command {
+            Some(command) if key.is_some() => command,
+            _ => format!("{SWITCH}{space}"),
         };
-        let mut builder = CheckMenuItemBuilder::with_id(id, super::extension_menu_label(name))
-            .checked(shown.active.as_deref() == Some(&*shown.spaces[index].0));
+        let mut builder =
+            CheckMenuItemBuilder::with_id(id, super::extension_menu_label(&name)).checked(checked);
         if let Some(key) = key {
             builder = builder.accelerator(key);
         }
@@ -470,7 +515,7 @@ pub(crate) fn build_menu_section(
     let resolved = zephium_core::commands::resolve(overrides);
     let item = |id: &str| super::build_command_menu_item(handle, &resolved, id);
     let enabled = !shown.private && !shown.spaces.is_empty();
-    let spaces = space_items(handle, overrides, &shown)?;
+    let spaces = space_items(handle, overrides, &shown, listed(&shown, None))?;
     let moves = move_items(handle, MOVE_ACTIVE, &shown)?;
     let move_to = SubmenuBuilder::new(handle, menu_text::label("Move Tab to Space"))
         .items(&refs(&moves))
@@ -501,7 +546,9 @@ fn build_popup(
     overrides: &std::collections::HashMap<String, String>,
 ) -> tauri::Result<Menu<tauri::Wry>> {
     let shown = shown();
-    let mut items = space_items(handle, overrides, &shown)?;
+    let view = PROFILES.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let rows = listed(&shown, view.as_ref());
+    let mut items = space_items(handle, overrides, &shown, rows)?;
     items.push(Box::new(PredefinedMenuItem::separator(handle)?));
     items.push(Box::new(
         MenuItemBuilder::with_id(NEW, menu_text::label("New Space…")).build(handle)?,

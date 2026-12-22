@@ -1,5 +1,8 @@
 import { untrack } from "svelte";
 import { tabs } from "$domain/tabs";
+import { profiles } from "$domain/profiles";
+import { AVATAR_COLORS } from "$shared/ui/ProfileAvatar";
+import * as m from "$shared/i18n/messages";
 import * as requests from "./space-requests.svelte";
 import { FRESH_LOOK } from "./space-look";
 
@@ -104,6 +107,22 @@ export class SpaceFlow {
     const release = this.#release;
     this.#release = null;
     release?.();
+  }
+
+  /** A new space in a profile of its own, so its cookies, logins and site
+   *  data are kept apart from the other spaces. The window moves to it. */
+  async makeSeparate() {
+    if (this.making) return;
+    this.makeFailed = false;
+    const name = m.space_new_separate_name({ number: this.spaces.length + 1 });
+    const color = this.spaces.length % AVATAR_COLORS;
+    const made = await profiles.create(
+      name,
+      { style: "initials", color, symbol: 0, photo: null },
+      true,
+    );
+    if (made) this.dismiss();
+    else this.makeFailed = true;
   }
 
   /** A new space is made at once, named in order, and its editor opens on it

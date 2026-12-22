@@ -35,6 +35,8 @@ pub const KEYS: &[&str] = &[
     "tabs.after-close",
     "tabs.switch-to-open",
     "tabs.automatic-pip",
+    "tabs.animations",
+    "tabs.layout",
     "tabs.startup",
     "tabs.startup-pages",
     "tabs.home",
@@ -208,6 +210,7 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         "search.engine" => crate::search::SearchEngine::from_id(value).is_some(),
         "appearance" => matches!(value, "system" | "light" | "dark"),
         "sidebar.mode" => matches!(value, "default" | "compact" | "hidden"),
+        "tabs.layout" => matches!(value, "top" | "side"),
         "sidebar.width" => value
             .parse::<u16>()
             .is_ok_and(|width| (180..=460).contains(&width) && value == width.to_string()),
@@ -341,6 +344,7 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         | "search.history"
         | "tabs.switch-to-open"
         | "tabs.automatic-pip"
+        | "tabs.animations"
         | "time.track"
         | "performance.sleep"
         | "updates.auto-check"

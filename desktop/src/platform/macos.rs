@@ -981,6 +981,7 @@ mod tests {
         let frame = ChromeFrame {
             rect: zephium_core::geometry::Rect::new(8.0, 8.0, 240.0, 700.0),
             fill_width: false,
+            top_bar: true,
             travel: false,
         };
         let layout = Arc::new(Mutex::new(ChromeLayoutState {

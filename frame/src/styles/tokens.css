@@ -362,6 +362,11 @@
      8px window padding, so within the chrome they span y 14..28 and end near
      x 53. The header centres on that band and clears that extent. */
   --titlebar-height: 32px;
+  /* The top bar: a strip of tabs over a toolbar. Native lays the page out
+     beneath the sum (layout.rs, DEFAULT_TOP_BAR_HEIGHT), so keep them equal. */
+  --topbar-strip-height: 40px;
+  --topbar-toolbar-height: 40px;
+  --topbar-height: calc(var(--topbar-strip-height) + var(--topbar-toolbar-height));
   --traffic-light-inset: 60px;
 
   /* How a control separates from the surface under it, which is a different

@@ -88,6 +88,13 @@ impl Shell {
                         ProfileKind::Incognito => zephium_ipc::ProfileKindView::Incognito,
                     },
                     avatar: avatar_view(self.profile_avatar(profile.id)),
+                    spaces: self
+                        .spaces
+                        .of(profile.id)
+                        .into_iter()
+                        .filter_map(|id| self.spaces.get(id))
+                        .map(|space| (space.id.to_string(), space.name.clone()))
+                        .collect(),
                 })
                 .collect(),
         })
@@ -167,11 +174,14 @@ impl Shell {
             self.profiles.remove(profile);
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidScope);
         }
+        // Named for the profile, so it can be told apart in the one list of
+        // spaces.
+        let first = zephium_core::spaces::space_name(&name).unwrap_or_else(|| "Space".into());
         let space = (0..8).map(|_| SpaceId::generate()).find(|id| {
             self.spaces.insert(Space {
                 id: *id,
                 profile,
-                name: "Space".into(),
+                name: first.clone(),
                 look: Default::default(),
             })
         });

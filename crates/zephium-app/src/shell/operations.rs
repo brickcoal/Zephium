@@ -968,6 +968,9 @@ impl Shell {
             self.search.include_history = value == "true";
         }
         self.tab_preferences.apply(&key, &value);
+        if key == "tabs.layout" {
+            self.set_layout_mode(Self::layout_mode_of(&value));
+        }
         if self.proxy.apply(&key, &value) {
             let server = self.proxy.server();
             let enabled = server.is_some();

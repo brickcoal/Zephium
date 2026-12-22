@@ -270,6 +270,8 @@ pub struct Shell {
     tab_preferences: tabs::TabPreferences,
     new_tab_destinations: std::collections::HashMap<ItemId, url::Url>,
     proxy: network::ProxyPreference,
+    /// Where the chrome stands: a band across the top, or a column beside the page.
+    layout_mode: layout::Mode,
     presentation: PresentationState,
     zoom: ZoomState,
     /// Tabs gone quiet whose speaker is still held.
@@ -547,6 +549,7 @@ impl Shell {
             tab_preferences: tabs::TabPreferences::default(),
             new_tab_destinations: Default::default(),
             proxy: network::ProxyPreference::default(),
+            layout_mode: layout::Mode::TopBar,
             presentation: PresentationState::default(),
             zoom: ZoomState::default(),
             audio_quiet: std::collections::HashSet::new(),
@@ -636,6 +639,9 @@ impl Shell {
         self.search = SearchState::load(&*self.store);
         self.tab_preferences = tabs::TabPreferences::load(&*self.store);
         self.proxy = network::ProxyPreference::load(&*self.store);
+        if let Some(value) = self.store.app_setting("tabs.layout") {
+            self.layout_mode = Self::layout_mode_of(&value);
+        }
         self.zoom = ZoomState::load(&*self.store);
         self.residency = ResidencyState::load(&*self.store);
         self.blocker.initialize_catalog();

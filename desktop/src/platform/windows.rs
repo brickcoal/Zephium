@@ -885,9 +885,15 @@ impl Chrome for ChromeAdapter {
         } else {
             frame.rect.width
         };
-        let page_left = (!frame.fill_width).then_some(frame.rect.x + edge);
+        // A top band keeps the corner for the controls, which stay out, so
+        // nothing is drawn under them and the page is never moved to make room.
+        let top_bar = frame.top_bar;
+        let page_left = (!top_bar && !frame.fill_width).then_some(frame.rect.x + edge);
         self.window
-            .run_on_main_thread(move || caption::set_page_left(&window, page_left))
+            .run_on_main_thread(move || {
+                caption::set_pinned(&window, top_bar);
+                caption::set_page_left(&window, page_left);
+            })
             .is_ok()
     }
 }

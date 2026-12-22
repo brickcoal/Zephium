@@ -7875,6 +7875,7 @@ fn finish_browser_setup(
             #[cfg(feature = "adblock-qa")]
             blocker_bench::profiles(&view);
             private_window::follow(&emit_handle, &view);
+            spaces::follow_profiles(&view);
             emit_to_privileged(&emit_handle, MAIN_LABEL, "zephium:profiles", &view)
         }
         Projection::RecentlyClosed(tabs) => recently_closed::follow(&emit_handle, &tabs),
