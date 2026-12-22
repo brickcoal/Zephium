@@ -67,6 +67,13 @@ button:focus-visible {
   overflow: hidden;
 }
 
+/* A mini window has no native material behind it, whatever the main window
+   wears: a see-through ground shows black, and light mode's dark text is lost
+   on it. */
+html:root:not([data-material="none"])[data-material] body {
+  background: var(--color-canvas);
+}
+
 @media (forced-colors: active) {
   body,
   .mini-root {
