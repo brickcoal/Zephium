@@ -8560,6 +8560,11 @@ pub fn run() {
     install_async_runtime();
     APP_STARTED.get_or_init(std::time::Instant::now);
     let context = tauri::generate_context!();
+    // A link from another program: hand it over before any startup work.
+    #[cfg(target_os = "windows")]
+    if platform::imp::forward_to_open_instance(&context.config().identifier) {
+        return;
+    }
     focus_alerts::claim_identity(&context.config().identifier);
     #[cfg(target_os = "windows")]
     default_browser::windows::claim(
