@@ -316,6 +316,118 @@ impl ComputerTools {
             .collect()
     }
 
+    /// One hand-off as a command step the person approves every time.
+    async fn run_claude(
+        &self,
+        host: &dyn ComputerHost,
+        command: &str,
+        task: &str,
+    ) -> Result<ToolReply, ToolReply> {
+        let directory = self.root().to_path_buf();
+        let root = directory.to_string_lossy().into_owned();
+        let (_, reason) =
+            crate::work_commands::policy::classify(command, &directory, self.files.roots());
+        let step = host
+            .begin(
+                WorkStepKindV1::RunCommand {
+                    cwd: root.clone(),
+                    command: command.to_owned(),
+                    timeout_secs: Some(MAX_COMMAND_TIMEOUT),
+                    decision: None,
+                },
+                Some(WorkLocalStepV1 {
+                    policy: Some(WorkCommandPolicyV1 {
+                        class: WorkCommandClassV1::Ask,
+                        reason,
+                        scope: WorkCommandApprovalScopeV1::Command,
+                        root,
+                    }),
+                    ..Default::default()
+                }),
+            )
+            .await
+            .map_err(stopped)?;
+        match host.decision(step).await.map_err(stopped)? {
+            Decision::Approved => {}
+            Decision::Declined => {
+                host.settle(
+                    step,
+                    WorkStepStatus::Failed,
+                    Settled::Nothing,
+                    Some("Declined".into()),
+                )
+                .await
+                .map_err(stopped)?;
+                return Err(ToolReply::fault(
+                    "The person declined this hand-off. Don't ask again unchanged.",
+                ));
+            }
+            Decision::Stopped => {
+                let _ = host
+                    .settle(
+                        step,
+                        WorkStepStatus::Cancelled,
+                        Settled::Nothing,
+                        Some("Stopped".into()),
+                    )
+                    .await;
+                return Err(ToolReply::fault("The run stopped."));
+            }
+        }
+        let result = super::claude::run(
+            &directory,
+            command,
+            task,
+            MAX_COMMAND_TIMEOUT,
+            || async {
+                tokio::time::timeout(Duration::from_millis(100), host.cancelled())
+                    .await
+                    .unwrap_or(false)
+            },
+            |output| async move {
+                let _ =
+                    tokio::time::timeout(Duration::from_millis(100), host.progress(step, output))
+                        .await;
+            },
+        )
+        .await;
+        let result = match result {
+            Ok(result) => result,
+            Err(note) => {
+                host.settle(
+                    step,
+                    WorkStepStatus::Failed,
+                    Settled::Nothing,
+                    Some(note.into()),
+                )
+                .await
+                .map_err(stopped)?;
+                return Err(ToolReply::fault(format!("{note}.")));
+            }
+        };
+        if let Ok(mut last) = self.last_output.lock() {
+            last.clone_from(&result.evidence.text);
+        }
+        let status = if result.succeeded {
+            WorkStepStatus::Succeeded
+        } else {
+            WorkStepStatus::Failed
+        };
+        let content = result.note.clone();
+        host.settle(
+            step,
+            status,
+            Settled::Command(Box::new(result.evidence)),
+            Some(result.note),
+        )
+        .await
+        .map_err(stopped)?;
+        Ok(ToolReply {
+            content,
+            is_error: !result.succeeded,
+        })
+    }
+
     pub async fn call(&self, host: &dyn ComputerHost, name: &str, args: &Value) -> ToolReply {
         if zephium_agentic::contains_recognized_secret(name) || sensitive_arguments(args) {
             return ToolReply::fault(WorkFileError::Sensitive.note());
@@ -1158,7 +1270,7 @@ pub(super) fn delegate_tool(delegates: &[Delegate]) -> WorkModelTool {
     let names: Vec<&str> = delegates.iter().map(|d| d.program()).collect();
     WorkModelTool {
         name: "delegate".into(),
-        description: "Hand a larger coding job to a coding agent installed on this Mac (codex: OpenAI Codex, which writes only inside the folder; claude: Claude Code, which edits files but runs no commands). It works in the folder by itself for up to ten minutes; you get its summary and the files it changed. The person approves the hand-off first. Use it for multi-file work, not small fixes, and test its work afterwards.".into(),
+        description: "Hand a larger coding job to a coding agent installed on this computer (codex: OpenAI Codex, which writes only inside the folder; claude: Claude Code, which edits files but runs no commands). It works in the folder by itself for up to ten minutes; you get its summary and the files it changed. The person approves the hand-off first. Use it for multi-file work, not small fixes, and test its work afterwards.".into(),
         schema: json!({"type": "object", "properties": {
             "agent": {"type": "string", "enum": names},
             "task": {"type": "string", "description": "A complete, self-contained brief in one paragraph of at most 3000 characters: the goal, the files involved, constraints and how to verify."}
@@ -1174,9 +1286,6 @@ pub(super) async fn hand_off(
     delegates: &[Delegate],
     arguments: &Value,
 ) -> ToolReply {
-    if let Err(reason) = crate::work_commands::ensure_available() {
-        return ToolReply::fault(reason);
-    }
     let Some(agent) = arguments["agent"]
         .as_str()
         .and_then(Delegate::parse)
@@ -1184,6 +1293,10 @@ pub(super) async fn hand_off(
     else {
         return ToolReply::fault("That coding agent is not available here.");
     };
+    // Only this fork's Claude Code runner may start; the rest stay closed.
+    if agent != Delegate::Claude || !super::claude::enabled() {
+        return ToolReply::fault("That coding agent is not available here.");
+    }
     let task: String = arguments["task"]
         .as_str()
         .unwrap_or_default()
@@ -1205,12 +1318,9 @@ pub(super) async fn hand_off(
     };
     let command = super::delegate::command(agent, &folder, &task);
     let reply = tools
-        .call(
-            host,
-            "bash",
-            &json!({"command": command, "timeout": MAX_COMMAND_TIMEOUT}),
-        )
-        .await;
+        .run_claude(host, &command, &task)
+        .await
+        .unwrap_or_else(|fault| fault);
     if reply.is_error {
         return reply;
     }

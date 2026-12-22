@@ -30,6 +30,8 @@ pub const PROMPT: &str = "You are the Computer helper: a careful software engine
 - Your changes appear on the canvas as diffs by themselves; don't restate them in objects. finish: summary like \"2 files changed · not run\"; digest: what changed and why, per file, and what could not be verified.";
 
 const DELEGATE_NOTE: &str = "";
+/// Added while this fork's Claude Code hand-off is turned on.
+const CLAUDE_NOTE: &str = "\n- Exception: the delegate tool can hand a larger coding job to Claude Code; the person approves each hand-off. It edits files but runs no commands, so say the changes are untested.";
 
 /// Parts sessions kept at once; each holds its reads and changes.
 const MAX_SESSIONS: usize = 8;
@@ -47,6 +49,7 @@ pub fn shared() -> Arc<ComputerHelper> {
 /// The helper for `computer` parts.
 pub struct ComputerHelper {
     prompt: String,
+    with_claude: String,
     tools: Arc<ComputerToolSet>,
 }
 
@@ -72,6 +75,7 @@ impl ComputerHelper {
         });
         Self {
             prompt: format!("{PROMPT}{DELEGATE_NOTE}"),
+            with_claude: format!("{PROMPT}{CLAUDE_NOTE}"),
             tools,
         }
     }
@@ -91,7 +95,11 @@ impl LeadHelper for ComputerHelper {
         WorkModelRole::Lead
     }
     fn prompt(&self) -> &str {
-        &self.prompt
+        if super::claude::ready() {
+            &self.with_claude
+        } else {
+            &self.prompt
+        }
     }
     fn tools(&self) -> Arc<dyn LeadToolSet> {
         self.tools.clone()
@@ -165,6 +173,9 @@ pub struct ComputerToolSet {
 
 impl ComputerToolSet {
     fn delegates(&self) -> Vec<Delegate> {
+        if super::claude::ready() {
+            return vec![Delegate::Claude];
+        }
         self.delegates
             .lock()
             .ok()

@@ -26,6 +26,7 @@ pub const KEYS: &[&str] = &[
     "ai.enabled",
     "work.enabled",
     "work.screenshots",
+    "work.claude-code",
     "ui.language",
     "ui.density",
     "ui.text-size",
@@ -340,6 +341,7 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         | "tasks.enabled"
         | "time.enabled"
         | "work.screenshots"
+        | "work.claude-code"
         | "ui.contrast"
         | "search.history"
         | "tabs.switch-to-open"

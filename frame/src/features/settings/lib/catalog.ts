@@ -321,6 +321,12 @@ export const fields = {
     description: m.pref_tabs_animations_help,
     initial: true,
   },
+  "work.claude-code": {
+    section: "connections",
+    label: m.pref_work_claude_code,
+    description: m.pref_work_claude_code_help,
+    initial: false,
+  },
   "tabs.layout": {
     section: "tabs",
     label: m.pref_tabs_layout,

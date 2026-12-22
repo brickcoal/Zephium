@@ -459,6 +459,8 @@
   "pref_tabs_automatic_pip_help": "Mantém visível um vídeo com som em reprodução ao trocar de aba. Volte à aba dele para trazê-lo de volta.",
   "pref_tabs_animations": "Animações das guias",
   "pref_tabs_animations_help": "Anima as guias ao abrir, fechar e mover. Desative para que apareçam e sumam instantaneamente.",
+  "pref_work_claude_code": "Permitir que o Work passe tarefas ao Claude Code",
+  "pref_work_claude_code_help": "O Claude Code é executado com todo o acesso da sua conta e pode alterar arquivos fora da pasta escolhida. Cada repasse pede sua aprovação.",
   "pref_tabs_layout": "Layout das guias",
   "pref_tabs_layout_help": "Mostra as guias na parte superior da janela ou em uma coluna ao lado da página.",
   "pref_tabs_layout_option_0": "Superior",

@@ -459,6 +459,8 @@
   "pref_tabs_automatic_pip_help": "Mantiene visibile un video in riproduzione con audio quando cambi scheda. Torna alla sua scheda per riportarlo indietro.",
   "pref_tabs_animations": "Animazioni delle schede",
   "pref_tabs_animations_help": "Anima le schede quando si aprono, si chiudono e si spostano. Disattiva per farle comparire e sparire all’istante.",
+  "pref_work_claude_code": "Consenti a Work di affidare attività a Claude Code",
+  "pref_work_claude_code_help": "Claude Code viene eseguito con tutti i permessi del tuo account e può modificare file fuori dalla cartella scelta. Ogni passaggio chiede prima conferma.",
   "pref_tabs_layout": "Layout delle schede",
   "pref_tabs_layout_help": "Mostra le schede in alto nella finestra o in una colonna accanto alla pagina.",
   "pref_tabs_layout_option_0": "In alto",

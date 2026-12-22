@@ -1,6 +1,7 @@
 //! Computer inspects granted files, proposes approved edits, and reviews those
 //! edits in a confined copy on qualified platforms. Qualified text-file Trash
 //! retains explicit recovery; arbitrary execution stays independently gated.
+pub(crate) mod claude;
 pub mod delegate;
 pub mod diff;
 pub mod find;

@@ -459,6 +459,8 @@
   "pref_tabs_automatic_pip_help": "Sekme değiştirirken sesi açık oynatılan videoyu görünür tutar. Geri getirmek için videonun sekmesine dönün.",
   "pref_tabs_animations": "Sekme animasyonları",
   "pref_tabs_animations_help": "Sekmeleri açılırken, kapanırken ve taşınırken canlandırır. Sekmelerin anında görünüp kaybolması için kapatın.",
+  "pref_work_claude_code": "Work görevleri Claude Code’a devredebilsin",
+  "pref_work_claude_code_help": "Claude Code hesabınızın tüm erişimiyle çalışır ve seçilen klasörün dışındaki dosyaları değiştirebilir. Her devirde önce sorulur.",
   "pref_tabs_layout": "Sekme düzeni",
   "pref_tabs_layout_help": "Sekmeleri pencerenin üstünde veya sayfanın yanındaki bir sütunda gösterir.",
   "pref_tabs_layout_option_0": "Üstte",

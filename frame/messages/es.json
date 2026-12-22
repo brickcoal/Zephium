@@ -459,6 +459,8 @@
   "pref_tabs_automatic_pip_help": "Mantiene visible un vídeo con sonido en reproducción al cambiar de pestaña. Vuelve a su pestaña para recuperarlo.",
   "pref_tabs_animations": "Animaciones de pestañas",
   "pref_tabs_animations_help": "Animar las pestañas al abrirse, cerrarse y moverse. Desactívalo para que aparezcan y desaparezcan al instante.",
+  "pref_work_claude_code": "Permitir que Work delegue tareas a Claude Code",
+  "pref_work_claude_code_help": "Claude Code se ejecuta con todo el acceso de tu cuenta y puede cambiar archivos fuera de la carpeta elegida. Cada delegación pide permiso.",
   "pref_tabs_layout": "Diseño de pestañas",
   "pref_tabs_layout_help": "Muestra las pestañas en la parte superior de la ventana o en una columna junto a la página.",
   "pref_tabs_layout_option_0": "Arriba",

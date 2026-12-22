@@ -459,6 +459,8 @@
   "pref_tabs_automatic_pip_help": "Hält ein laufendes Video mit Ton sichtbar, wenn du den Tab wechselst. Kehre zu seinem Tab zurück, um es zurückzuholen.",
   "pref_tabs_animations": "Tab-Animationen",
   "pref_tabs_animations_help": "Tabs beim Öffnen, Schließen und Verschieben animieren. Ausschalten, damit Tabs sofort erscheinen und verschwinden.",
+  "pref_work_claude_code": "Work darf Aufgaben an Claude Code übergeben",
+  "pref_work_claude_code_help": "Claude Code läuft mit vollem Zugriff deines Kontos und kann Dateien außerhalb des gewählten Ordners ändern. Jede Übergabe fragt vorher nach.",
   "pref_tabs_layout": "Tab-Layout",
   "pref_tabs_layout_help": "Tabs oben im Fenster oder in einer Spalte neben der Seite anzeigen.",
   "pref_tabs_layout_option_0": "Oben",

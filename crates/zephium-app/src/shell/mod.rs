@@ -639,6 +639,10 @@ impl Shell {
         self.search = SearchState::load(&*self.store);
         self.tab_preferences = tabs::TabPreferences::load(&*self.store);
         self.proxy = network::ProxyPreference::load(&*self.store);
+        #[cfg(feature = "work-runtime")]
+        crate::work_computer::claude::set_enabled(
+            self.store.app_setting("work.claude-code").as_deref() == Some("true"),
+        );
         if let Some(value) = self.store.app_setting("tabs.layout") {
             self.layout_mode = Self::layout_mode_of(&value);
         }

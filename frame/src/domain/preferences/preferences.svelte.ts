@@ -39,6 +39,7 @@ const defaults = {
   "tabs.switch-to-open": "true",
   "tabs.automatic-pip": "true",
   "tabs.animations": "true",
+  "work.claude-code": "false",
   "tabs.layout": "top",
   "tabs.startup": "new-tab",
   "tabs.startup-pages": "",

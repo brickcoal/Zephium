@@ -459,6 +459,8 @@
   "pref_tabs_automatic_pip_help": "Garde visible une vidéo en cours de lecture avec du son quand vous changez d'onglet. Revenez à son onglet pour la ramener.",
   "pref_tabs_animations": "Animations des onglets",
   "pref_tabs_animations_help": "Animer les onglets à l’ouverture, à la fermeture et au déplacement. Désactivez pour qu’ils apparaissent et disparaissent instantanément.",
+  "pref_work_claude_code": "Autoriser Work à confier des tâches à Claude Code",
+  "pref_work_claude_code_help": "Claude Code s’exécute avec tous les accès de votre compte et peut modifier des fichiers hors du dossier choisi. Chaque délégation vous demande d’abord.",
   "pref_tabs_layout": "Disposition des onglets",
   "pref_tabs_layout_help": "Affiche les onglets en haut de la fenêtre ou dans une colonne à côté de la page.",
   "pref_tabs_layout_option_0": "En haut",

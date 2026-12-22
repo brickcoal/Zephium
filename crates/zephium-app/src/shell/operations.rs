@@ -968,6 +968,10 @@ impl Shell {
             self.search.include_history = value == "true";
         }
         self.tab_preferences.apply(&key, &value);
+        #[cfg(feature = "work-runtime")]
+        if key == "work.claude-code" {
+            crate::work_computer::claude::set_enabled(value == "true");
+        }
         if key == "tabs.layout" {
             self.set_layout_mode(Self::layout_mode_of(&value));
         }

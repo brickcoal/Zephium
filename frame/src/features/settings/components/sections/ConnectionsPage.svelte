@@ -10,6 +10,7 @@
   import { PRESETS } from "../../lib/connections";
   import { highlighted } from "../../lib/settings-state.svelte";
   import CliRow from "../connections/CliRow.svelte";
+  import PreferenceSwitch from "../PreferenceSwitch.svelte";
   import ServerEditor from "../connections/ServerEditor.svelte";
   import ServerRow from "../connections/ServerRow.svelte";
 
@@ -65,6 +66,10 @@
     {m.connections_unavailable()}
   </p>
 {:else}
+  <SettingsGroup title="Claude Code">
+    <PreferenceSwitch id="work.claude-code" preference="work.claude-code" />
+  </SettingsGroup>
+
   <SettingsGroup title={m.connections_mac_group()} description={m.connections_mac_note()}>
     {#each TOOLS as id (id)}<CliRow
         {id}

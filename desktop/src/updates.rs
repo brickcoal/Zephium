@@ -68,8 +68,12 @@ fn supported_identity(native_release: bool, identifier: &str) -> bool {
     native_release && identifier == "app.zephium"
 }
 
+/// This fork is updated by merging upstream and rebuilding. An official release
+/// installed over it would drop the fork's changes, so none is looked for.
+const FORK_BUILD: bool = true;
+
 fn supported(app: &tauri::AppHandle) -> bool {
-    supported_identity(SUPPORTED, &app.config().identifier)
+    !FORK_BUILD && supported_identity(SUPPORTED, &app.config().identifier)
 }
 /// The release's highlights, kept from its download for the first launch of it.
 const HIGHLIGHTS: &str = "updates.highlights";

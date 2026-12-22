@@ -459,6 +459,8 @@
   "pref_tabs_automatic_pip_help": "音声付きで再生中の動画を、タブを切り替えても表示したままにします。元のタブに戻ると、動画も戻ります。",
   "pref_tabs_animations": "タブのアニメーション",
   "pref_tabs_animations_help": "タブの開閉や移動をアニメーションで表示します。オフにすると、タブは即座に表示・消去されます。",
+  "pref_work_claude_code": "WorkからClaude Codeに作業を任せる",
+  "pref_work_claude_code_help": "Claude Codeはアカウントの全権限で実行され、選んだフォルダ外のファイルも変更できます。任せるたびに確認します。",
   "pref_tabs_layout": "タブのレイアウト",
   "pref_tabs_layout_help": "タブをウィンドウの上部、またはページの横の列に表示します。",
   "pref_tabs_layout_option_0": "上",

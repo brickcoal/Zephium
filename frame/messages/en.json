@@ -459,6 +459,8 @@
   "pref_tabs_automatic_pip_help": "Keep a playing video with sound visible when switching tabs. Return to its tab to bring it back.",
   "pref_tabs_animations": "Tab animations",
   "pref_tabs_animations_help": "Animate tabs as they open, close and move, as other browsers do. Turn off for tabs that appear and disappear instantly.",
+  "pref_work_claude_code": "Let Work hand tasks to Claude Code",
+  "pref_work_claude_code_help": "Claude Code runs with your full account access and can change files outside the chosen folder. Each hand-off asks you first.",
   "pref_tabs_layout": "Tab layout",
   "pref_tabs_layout_help": "Show tabs along the top of the window, or in a column beside the page.",
   "pref_tabs_layout_option_0": "Top",

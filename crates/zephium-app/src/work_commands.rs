@@ -29,7 +29,7 @@ pub struct CommandResult {
     pub succeeded: bool,
 }
 #[cfg(any(unix, windows, test))]
-struct Output {
+pub(crate) struct Output {
     head: Vec<u8>,
     tail: VecDeque<u8>,
     hash: Sha256,
@@ -37,7 +37,7 @@ struct Output {
 }
 #[cfg(any(unix, windows, test))]
 impl Output {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             head: Vec::new(),
             tail: VecDeque::new(),
@@ -45,7 +45,7 @@ impl Output {
             bytes: 0,
         }
     }
-    fn push(&mut self, bytes: &[u8]) {
+    pub(crate) fn push(&mut self, bytes: &[u8]) {
         self.hash.update(bytes);
         self.bytes = self.bytes.saturating_add(bytes.len() as u64);
         let n = bytes.len().min(2048usize.saturating_sub(self.head.len()));
@@ -57,7 +57,10 @@ impl Output {
             self.tail.push_back(*b);
         }
     }
-    fn view(&self) -> WorkCommandOutputV1 {
+    pub(crate) fn digest(&self) -> String {
+        format!("{:x}", self.hash.clone().finalize())
+    }
+    pub(crate) fn view(&self) -> WorkCommandOutputV1 {
         let retained: Vec<u8> = self.head.iter().chain(&self.tail).copied().collect();
         let cleaned = |bytes: &[u8]| {
             String::from_utf8_lossy(bytes)
