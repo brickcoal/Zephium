@@ -37,7 +37,22 @@
   $effect(() => {
     const pixels = image;
     if (!pixels || !canvas) return;
-    canvas.getContext("2d")?.putImageData(pixels, 0, 0);
+    // Shrinking is done here, to the screen's own pixels: left to CSS, a mark
+    // squeezed by an uneven factor such as 32 to 25 comes out soft and jagged.
+    const shown = Math.round((canvas.clientWidth || size) * window.devicePixelRatio);
+    const side = shown > 0 && shown < pixels.width ? shown : pixels.width;
+    canvas.width = side;
+    canvas.height = side;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    if (side === pixels.width) {
+      context.putImageData(pixels, 0, 0);
+      return;
+    }
+    const source = new OffscreenCanvas(pixels.width, pixels.height);
+    source.getContext("2d")?.putImageData(pixels, 0, 0);
+    context.imageSmoothingQuality = "high";
+    context.drawImage(source, 0, 0, side, side);
   });
 </script>
 

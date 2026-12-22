@@ -14,6 +14,7 @@
     active,
     splitCandidate,
     class: className = "",
+    size = 18,
     onSelect,
     onContextMenu,
     onPointerDown,
@@ -25,6 +26,8 @@
     active: boolean;
     splitCandidate: boolean;
     class?: string;
+    /** The mark's size; a slim strip asks for its own. */
+    size?: number;
     onSelect: (id: string) => void;
     onContextMenu: (event: MouseEvent, tab: TabView) => void;
     onPointerDown: (event: PointerEvent, tab: TabView) => void;
@@ -84,7 +87,7 @@
       image={favicons.image(tab.icon)}
       tone={favicons.tone(tab.icon)}
       loading={tab.loading}
-      size={18}
+      {size}
       lit
       fallback={Globe02Icon}
       notched={!!tab.audio}

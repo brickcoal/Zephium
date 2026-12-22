@@ -176,7 +176,8 @@
         variant="essentials"
         label={m.essentials()}
         {splitting}
-        {onSelect}>{#snippet essentialTile(props)}<EssentialTile {...props} />{/snippet}</TabList
+        {onSelect}
+        >{#snippet essentialTile(props)}<EssentialTile {...props} size={20} />{/snippet}</TabList
       >
     </div>
     <div class="pinned" data-essentials-drop data-over={tabDrag.overEssentials()}>
@@ -389,6 +390,35 @@
 
   .kept :global(.dock-row > li) {
     width: 30px;
+    margin-block-end: 8px;
+  }
+
+  /* In the strip a kept site is its mark alone, as a browser's pinned tab is:
+     a plate behind each one crowds the icons and boxes them in. */
+  .topbar .kept :global(li.essential > button[data-plate]) {
+    height: 30px;
+    border-radius: var(--radius-row);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .topbar .kept :global(li.essential > button[data-plate]:hover) {
+    background: var(--row-hover);
+  }
+
+  .topbar .kept :global(li.essential > button[data-plate][aria-current="page"]) {
+    background: var(--color-fill-active);
+  }
+
+  .topbar .kept :global(li.essential[data-open="true"]::after) {
+    inset-block-end: 0;
+    height: 3px;
+  }
+
+  /* No room for a close cross over a mark this small; the menu and the close
+     shortcut still end the page. */
+  .topbar .kept :global(li.essential > .essential-close) {
+    display: none;
   }
 
   /* Pinned tabs are the icon alone. */

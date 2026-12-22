@@ -162,6 +162,7 @@ pub(super) const FAVICON_RASTER_JS: &str = r#"(function(source){
           var context = canvas.getContext('2d', {alpha: true, willReadFrequently: true});
           if (!context) { end(null); return; }
           context.clearRect(0, 0, 32, 32);
+          context.imageSmoothingQuality = 'high';
           var scale = Math.min(32 / width, 32 / height);
           var drawWidth = Math.max(1, Math.round(width * scale));
           var drawHeight = Math.max(1, Math.round(height * scale));
