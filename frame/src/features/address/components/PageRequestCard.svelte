@@ -17,8 +17,18 @@
   import Button from "$shared/ui/Button";
   import Field from "$shared/ui/Field";
 
-  let { tab, serial, request }: { tab: string; serial: number; request: PageRequestView } =
-    $props();
+  let {
+    tab,
+    serial,
+    request,
+    bar = false,
+  }: {
+    tab: string;
+    serial: number;
+    request: PageRequestView;
+    /** One row beside the field, for a toolbar that cannot grow downward. */
+    bar?: boolean;
+  } = $props();
   let always = $state(false);
   let answering = $state(false);
   let failed = $state(false);
@@ -138,7 +148,7 @@
   }
 </script>
 
-<div class="page-request" role="alertdialog" aria-label={title} data-zephium-page-request>
+<div class="page-request" class:bar role="alertdialog" aria-label={title} data-zephium-page-request>
   <div class="head">
     <Icon
       icon={auth ? LockIcon : app ? LinkSquare02Icon : download ? Download01Icon : Alert02Icon}
@@ -161,6 +171,8 @@
     <div class="fields" bind:this={fields}>
       <Field
         label={m.page_request_sign_in_username()}
+        labelHidden={bar}
+        placeholder={bar ? m.page_request_sign_in_username() : undefined}
         bind:value={username}
         autocomplete="off"
         autocapitalize="off"
@@ -169,6 +181,8 @@
       />
       <Field
         label={m.page_request_sign_in_password()}
+        labelHidden={bar}
+        placeholder={bar ? m.page_request_sign_in_password() : undefined}
         type="password"
         bind:value={password}
         autocomplete="off"
@@ -326,5 +340,52 @@
     display: flex;
     gap: 6px;
     justify-content: flex-end;
+  }
+
+  /* The top bar is one row tall over a page, so everything sits in a line. */
+  .bar {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+    max-inline-size: 75%;
+    height: 36px;
+    margin: 0;
+    padding: 0 4px 0 10px;
+  }
+
+  .bar .head {
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .bar .head > :global(svg) {
+    margin: 0;
+  }
+
+  .bar .title,
+  .bar .detail,
+  .bar .notice {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bar .notice {
+    min-inline-size: 0;
+    max-inline-size: 180px;
+  }
+
+  .bar .fields {
+    display: flex;
+    flex: 0 1 260px;
+    min-inline-size: 0;
+  }
+
+  .bar .always,
+  .bar .actions {
+    flex: none;
+    white-space: nowrap;
   }
 </style>

@@ -34,10 +34,13 @@
 
   let {
     compact = false,
+    bar = false,
     sidebarVisible = true,
     trailing,
   }: {
     compact?: boolean;
+    /** The field sits in a one-row toolbar: what would hang beneath it sits beside it. */
+    bar?: boolean;
     sidebarVisible?: boolean;
     /** Controls that act on the page, at the far end of the field. Told which
      *  page it is, or null where there is no site to describe. */
@@ -332,7 +335,14 @@
   compact mode it is present and correct but unpainted, and the launcher is the
   visible way to reach it.
 -->
-<form bind:this={form} class="shrink-0" class:pb-2={!compact} onsubmit={submit} role="search">
+<form
+  bind:this={form}
+  class="shrink-0"
+  class:pb-2={!compact && !bar}
+  class:bar
+  onsubmit={submit}
+  role="search"
+>
   <!--
     A refused navigation rings the field, following the shared Field
     convention. The message is announced rather than drawn: a block of text
@@ -536,12 +546,37 @@
     </p>
   {:else if pageRequest && RequestCard}
     {#key `${tabs.activeId()}:${pageRequestSerial}:${JSON.stringify(pageRequest)}`}
-      <RequestCard tab={tabs.activeId()!} serial={pageRequestSerial} request={pageRequest} />
+      <RequestCard tab={tabs.activeId()!} serial={pageRequestSerial} request={pageRequest} {bar} />
     {/key}
   {/if}
 </form>
 
 <style>
+  /* One row: the field gives up width to whatever is asking or offering. */
+  form.bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  form.bar > .address-field {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  form.bar > :global(button[data-extension-store-install]),
+  form.bar > :global(button.w-full) {
+    flex: none;
+    width: auto;
+    margin: 0;
+  }
+
+  form.bar > .store-remove {
+    flex: none;
+    margin: 0;
+  }
+
   .store-remove {
     display: flex;
     align-items: center;

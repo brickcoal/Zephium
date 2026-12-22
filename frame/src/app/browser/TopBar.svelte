@@ -261,7 +261,7 @@
         />
       </div>
     {/if}
-    <div class="address"><AddressField compact={false} sidebarVisible /></div>
+    <div class="address"><AddressField compact={false} sidebarVisible bar /></div>
     {#if splitting}
       <span class="split-hint" aria-live="polite">
         <span>{m.choose_split()}</span>
